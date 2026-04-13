@@ -1,0 +1,14 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+Error: 
+You don't have any datasource defined in your schema.prisma.
+You can define a datasource like this:
+
+datasource db {
+  provider = "postgresql"
+}
+
+More information in our documentation:
+https://pris.ly/d/prisma-schema
+

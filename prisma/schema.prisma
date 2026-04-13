@@ -1,0 +1,252 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+
+// Global attributes in Prisma typically have to be repeated for every table.
+// Sync Status Enum for SQLite: "PENDING", "SYNCED", "ERROR"
+
+model Category {
+  id          String    @id
+  name        String    @unique
+  description String?
+  products    Product[]
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("categories")
+}
+
+model Product {
+  id             String      @id
+  category_id    String
+  name           String
+  barcode        String      @unique
+  price          Float
+  cost           Float
+  stock_quantity Int         @default(0)
+  min_stock      Int         @default(0)
+  is_active      Boolean     @default(true)
+  
+  category       Category    @relation(fields: [category_id], references: [id])
+  order_items    OrderItem[]
+
+  // Sync Engine & Concurrency
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
+  deleted_at     DateTime?
+  sync_status    String      @default("PENDING")
+  version        Int         @default(1)
+
+  @@map("products")
+}
+
+model Customer {
+  id        String    @id
+  name      String
+  document  String    @unique
+  phone     String?
+  email     String?
+  
+  addresses Address[]
+  orders    Order[]
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("customers")
+}
+
+model Address {
+  id           String      @id
+  customer_id  String
+  street       String
+  number       String
+  complement   String?
+  neighborhood String
+  city         String
+  state        String
+  zip_code     String
+  is_default   Boolean     @default(false)
+  
+  customer     Customer    @relation(fields: [customer_id], references: [id])
+  deliveries   Delivery[]
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("addresses")
+}
+
+model CashSession {
+  id              String         @id
+  operator_id     String
+  terminal_id     String
+  opened_at       DateTime       @default(now())
+  closed_at       DateTime?
+  initial_balance Float
+  final_balance   Float?
+  status          String         @default("OPEN") // "OPEN" | "CLOSED"
+  
+  movements       CashMovement[]
+  orders          Order[]
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("cash_sessions")
+}
+
+model CashMovement {
+  id          String      @id
+  session_id  String
+  type        String      // "SUPPLY" | "WITHDRAWAL"
+  amount      Float
+  reason      String?
+  
+  session     CashSession @relation(fields: [session_id], references: [id])
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("cash_movements")
+}
+
+model Order {
+  id          String        @id
+  session_id  String
+  customer_id String?
+  type        String        // "POS" | "DELIVERY"
+  status      String        @default("PENDING") // "PENDING" | "PAID" | "CANCELED"
+  subtotal    Float
+  discount    Float         @default(0)
+  total       Float
+  
+  session     CashSession   @relation(fields: [session_id], references: [id])
+  customer    Customer?     @relation(fields: [customer_id], references: [id])
+  items       OrderItem[]
+  payments    Payment[]
+  delivery    Delivery?
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id
+  order_id    String
+  product_id  String
+  quantity    Int
+  unit_price  Float
+  subtotal    Float
+  
+  order       Order    @relation(fields: [order_id], references: [id])
+  product     Product  @relation(fields: [product_id], references: [id])
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("order_items")
+}
+
+model Payment {
+  id          String   @id
+  order_id    String
+  method      String   // "CASH" | "CREDIT_CARD" | "DEBIT_CARD" | "PIX"
+  amount      Float
+  status      String   @default("PENDING") // "APPROVED" | "PENDING" | "FAILED"
+  
+  order       Order    @relation(fields: [order_id], references: [id])
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("payments")
+}
+
+model Delivery {
+  id            String    @id
+  order_id      String    @unique
+  address_id    String
+  driver_id     String?
+  status        String    @default("PENDING") // "PENDING" | "PREPARING" | "EN_ROUTE" | "DELIVERED" | "FAILED"
+  dispatched_at DateTime?
+  delivered_at  DateTime?
+  
+  order         Order     @relation(fields: [order_id], references: [id])
+  address       Address   @relation(fields: [address_id], references: [id])
+
+  // Sync Engine & Concurrency
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  deleted_at  DateTime?
+  sync_status String    @default("PENDING")
+  version     Int       @default(1)
+
+  @@map("deliveries")
+}
+
+model OutboxEvent {
+  id          String   @id
+  entity_type String
+  entity_id   String
+  operation   String   // "CREATE" | "UPDATE" | "DELETE"
+  payload     String   // JSON string
+  status      String   @default("PENDING") // "PENDING" | "SYNCED" | "ERROR"
+  error       String?
+  
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("outbox_events")
+}
+
+model IdempotencyRecord {
+  idempotency_key String   @id
+  path            String
+  method          String
+  status          Int
+  response_body   String?  // JSON string
+  created_at      DateTime @default(now())
+
+  @@map("idempotency_records")
+}
