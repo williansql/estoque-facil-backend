@@ -1,5 +1,8 @@
 import { Order } from './order.entity';
 import { Delivery } from './delivery.entity';
+import { Product } from './products';
+import { Category } from './category';
+import { InventoryMovement } from './inventory-movement.entity';
 
 export interface IOrderRepository {
   findById(id: string): Promise<Order | null>;
@@ -17,4 +20,13 @@ export interface IDeliveryRepository {
 export interface IProductRepository {
   decrementStock(productId: string, quantity: number): Promise<void>;
   getProductPriceAndStock(productId: string): Promise<{ price: number, stock: number } | null>;
+  findById(id: string): Promise<Product | null>;
+  save(product: Product): Promise<void>;
+  saveWithMovement(product: Product, movement: InventoryMovement): Promise<void>;
+}
+
+export interface ICategoryRepository {
+  findById(id: string): Promise<Category | null>;
+  findAll(): Promise<Category[]>;
+  save(category: Category): Promise<void>;
 }
